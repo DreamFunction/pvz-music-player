@@ -1,5 +1,4 @@
 // 这个文件是PvZ Music Player的主文件。
-
 // Copyright (C) 2026 DreamFunction
 
 #include <SDL2/SDL.h>
@@ -8,43 +7,70 @@
 #include <vector>
 #include <string>
 
+extern "C" {
+    int Mix_ModMusicStreamSetChannelVolume(Mix_Music* music, int channel, int volume);
+}
+
 struct MusicEntry {
     std::string name;
     std::string file;
     int startOrder;
+    bool hasDrums;
+    int drumsStart;
+    int drumsEnd;
 };
 
 std::vector<MusicEntry> musicList = {
-    {"白天草地关卡", "mainmusic.mo3", 0x00},
-    {"黑夜草地关卡", "mainmusic.mo3", 0x30},
-    {"黑夜草地关卡(鼓点)", "mainmusic.mo3", 0x4c},
-    {"白天泳池关卡", "mainmusic.mo3", 0x5E},
-    {"黑夜泳池关卡", "mainmusic.mo3", 0x7D},
-    {"屋顶关卡", "mainmusic.mo3", 0xB8},
-    {"选卡界面/小游戏界面", "mainmusic.mo3", 0x7A},
-    {"主菜单", "mainmusic.mo3", 0x98},
-    {"禅境花园", "mainmusic.mo3", 0xDD},
-    {"解谜模式", "mainmusic.mo3", 0xB1},
-    {"小游戏", "mainmusic.mo3", 0xA6},
-    {"传送带关卡", "mainmusic.mo3", 0xD4},
-    {"僵王博士关卡(BOSS战)", "mainmusic.mo3", 0x9E},
+    {"白天草地关卡", "mainmusic.mo3", 0x00, true, 24, 27},
+    {"白天泳池关卡", "mainmusic.mo3", 0x5E, true, 18, 29},
+    {"夜晚泳池关卡(迷雾)", "mainmusic.mo3", 0x7D, true, 16, 23},
+    {"屋顶关卡", "mainmusic.mo3", 0xB8, true, 18, 21},
+    {"黑夜草地关卡", "mainmusic.mo3", 0x30, false, -1, -1},
+    {"黑夜草地关卡(鼓点)", "mainmusic.mo3", 0x4C, false, -1, -1},
+    {"选卡界面/小游戏界面", "mainmusic.mo3", 0x7A, false, -1, -1},
+    {"主菜单", "mainmusic.mo3", 0x98, false, -1, -1},
+    {"禅境花园", "mainmusic.mo3", 0xDD, false, -1, -1},
+    {"解谜模式", "mainmusic.mo3", 0xB1, false, -1, -1},
+    {"小游戏", "mainmusic.mo3", 0xA6, false, -1, -1},
+    {"传送带关卡", "mainmusic.mo3", 0xD4, false, -1, -1},
+    {"僵王博士关卡(BOSS战)", "mainmusic.mo3", 0x9E, false, -1, -1},
 };
 
 Mix_Music* music = nullptr;
+bool drumsEnabled = false;
+int currentIndex = -1;
+
+void SetDrumsVolume(int volume) {
+    if (!music || currentIndex < 0) return;
+    
+    auto& entry = musicList[currentIndex];
+    if (!entry.hasDrums) return;
+    
+    for (int ch = entry.drumsStart; ch <= entry.drumsEnd; ch++) {
+        Mix_ModMusicStreamSetChannelVolume(music, ch, volume);
+    }
+}
 
 void ShowMenu() {
     std::cout << "\n========== PvZ Music Player ==========" << std::endl;
+    std::cout << "鼓点状态: " << (drumsEnabled ? "开" : "关") << " (按 b 切换)" << std::endl;
+    std::cout << "---------------------------------------" << std::endl;
     for (size_t i = 0; i < musicList.size(); i++) {
-        std::cout << "  " << i+1 << ". " << musicList[i].name << std::endl;
+        std::cout << "  " << i+1 << ". " << musicList[i].name;
+        if (musicList[i].hasDrums) {
+            std::cout << " [支持鼓点]";
+        }
+        std::cout << std::endl;
     }
     std::cout << "=======================================" << std::endl;
-    std::cout << "选择一个数字 (1-" << musicList.size() << "), 或者按 q 退出: ";
+    std::cout << "选择一个数字 (1-" << musicList.size() << "),按 b 开启或关闭鼓点，或按 q 退出: ";
 }
 
 void PlayMusic(int index) {
     if (index < 0 || index >= (int)musicList.size()) return;
     
     auto& entry = musicList[index];
+    
     if (music) {
         Mix_FreeMusic(music);
         music = nullptr;
@@ -52,21 +78,39 @@ void PlayMusic(int index) {
     
     music = Mix_LoadMUS(entry.file.c_str());
     if (!music) {
-        std::cerr << "Load failed: " << Mix_GetError() << std::endl;
+        std::cerr << "加载失败: " << Mix_GetError() << std::endl;
         return;
     }
     
-    // 播放
     if (Mix_PlayMusic(music, -1) == -1) {
-        std::cerr << "Play failed: " << Mix_GetError() << std::endl;
+        std::cerr << "播放失败: " << Mix_GetError() << std::endl;
         return;
     }
-    
-    // 跳转
     Mix_ModMusicJumpToOrder(entry.startOrder);
     
+    currentIndex = index;
+    
+    if (entry.hasDrums) {
+        SetDrumsVolume(drumsEnabled ? 128 : 0);
+    }
+    
     std::cout << "\n现在播放: " << entry.name << std::endl;
-    std::cout << "命令: m(menu)(返回菜单) q(quit)(退出播放器)" << std::endl;
+    if (entry.hasDrums) {
+        std::cout << "鼓点状态: " << (drumsEnabled ? "开" : "关") << " (按 b 切换)" << std::endl;
+    }
+    std::cout << "命令: m(返回菜单) b(开关鼓点) q(退出)" << std::endl;
+}
+
+void ToggleDrums() {
+    drumsEnabled = !drumsEnabled;
+    std::cout << "鼓点已" << (drumsEnabled ? "开启" : "关闭") << std::endl;
+    
+    if (currentIndex >= 0 && currentIndex < (int)musicList.size()) {
+        auto& entry = musicList[currentIndex];
+        if (entry.hasDrums && music) {
+            SetDrumsVolume(drumsEnabled ? 128 : 0);
+        }
+    }
 }
 
 int main() {
@@ -88,6 +132,11 @@ int main() {
             if (cmd == "q" || cmd == "Q") {
                 running = false;
                 break;
+            }
+            
+            if (cmd == "b" || cmd == "B") {
+                ToggleDrums();
+                continue;
             }
             
             try {
@@ -115,10 +164,12 @@ int main() {
                 }
                 inMenu = true;
                 std::cout << "返回菜单中……" << std::endl;
+            } else if (cmd == "b") {
+                ToggleDrums();
             } else if (cmd == "q") {
                 running = false;
             } else {
-                std::cout << "命令: Commands: m(menu)(返回菜单) q(quit)(退出播放器)" << std::endl;
+                std::cout << "命令: m(返回菜单) b(开关鼓点) q(退出)" << std::endl;
             }
         }
     }
