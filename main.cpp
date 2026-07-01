@@ -22,11 +22,11 @@ struct MusicEntry {
 
 std::vector<MusicEntry> musicList = {
     {"白天草地关卡", "mainmusic.mo3", 0x00, true, 24, 27},
+    {"黑夜草地关卡", "mainmusic.mo3", 0x30, false, -1, -1},
+    {"黑夜草地关卡(鼓点)", "mainmusic.mo3", 0x4C, false, -1, -1},
     {"白天泳池关卡", "mainmusic.mo3", 0x5E, true, 18, 29},
     {"夜晚泳池关卡(迷雾)", "mainmusic.mo3", 0x7D, true, 16, 23},
     {"屋顶关卡", "mainmusic.mo3", 0xB8, true, 18, 21},
-    {"黑夜草地关卡", "mainmusic.mo3", 0x30, false, -1, -1},
-    {"黑夜草地关卡(鼓点)", "mainmusic.mo3", 0x4C, false, -1, -1},
     {"选卡界面/小游戏界面", "mainmusic.mo3", 0x7A, false, -1, -1},
     {"主菜单", "mainmusic.mo3", 0x98, false, -1, -1},
     {"禅境花园", "mainmusic.mo3", 0xDD, false, -1, -1},
@@ -63,7 +63,7 @@ void ShowMenu() {
         std::cout << std::endl;
     }
     std::cout << "=======================================" << std::endl;
-    std::cout << "选择一个数字 (1-" << musicList.size() << "),按 b 开启或关闭鼓点，或按 q 退出: ";
+    std::cout << "选择一个数字 (1-" << musicList.size() << ") ,输入 b 开启或关闭鼓点，或输入 q 退出: ";
 }
 
 void PlayMusic(int index) {
