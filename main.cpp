@@ -53,7 +53,7 @@ void SetDrumsVolume(int volume) {
 
 void ShowMenu() {
     std::cout << "\n========== PvZ Music Player ==========" << std::endl;
-    std::cout << "鼓点状态: " << (drumsEnabled ? "开" : "关") << " (按 b 切换)" << std::endl;
+    std::cout << "鼓点状态: " << (drumsEnabled ? "开" : "关") << " (输入 b 切换)" << std::endl;
     std::cout << "---------------------------------------" << std::endl;
     for (size_t i = 0; i < musicList.size(); i++) {
         std::cout << "  " << i+1 << ". " << musicList[i].name;
@@ -98,7 +98,7 @@ void PlayMusic(int index) {
     if (entry.hasDrums) {
         std::cout << "鼓点状态: " << (drumsEnabled ? "开" : "关") << " (按 b 切换)" << std::endl;
     }
-    std::cout << "命令: m(返回菜单) b(开关鼓点) q(退出)" << std::endl;
+    std::cout << "命令: m(返回菜单) p(暂停/恢复 播放) b(开关鼓点) q(退出)" << std::endl;
 }
 
 void ToggleDrums() {
@@ -123,6 +123,7 @@ int main() {
     int choice;
     bool inMenu = true;
     bool running = true;
+    bool pause = false;
     
     while (running) {
         if (inMenu) {
@@ -166,10 +167,15 @@ int main() {
                 std::cout << "返回菜单中……" << std::endl;
             } else if (cmd == "b") {
                 ToggleDrums();
+            } else if (cmd == "p") {
+                pause = !pause;
+                std::cout << "音乐已" << (pause ? "暂停" : "恢复播放") << std::endl;
+
+                pause ? Mix_PauseMusic() : Mix_ResumeMusic();
             } else if (cmd == "q") {
                 running = false;
             } else {
-                std::cout << "命令: m(返回菜单) b(开关鼓点) q(退出)" << std::endl;
+                std::cout << "命令: m(返回菜单) p(暂停/恢复 播放) b(开关鼓点) q(退出)" << std::endl;
             }
         }
     }
