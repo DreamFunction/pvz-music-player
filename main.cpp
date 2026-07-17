@@ -6,6 +6,7 @@
 #include <iostream>
 #include <vector>
 #include <string>
+#include <fstream>
 
 extern "C" {
     int Mix_ModMusicStreamSetChannelVolume(Mix_Music* music, int channel, int volume);
@@ -39,6 +40,29 @@ std::vector<MusicEntry> musicList = {
 Mix_Music* music = nullptr;
 bool drumsEnabled = false;
 int currentIndex = -1;
+
+bool CheckFiles() {
+	std::vector<std::string> possibleNames;
+	
+	#ifdef _WIN32
+        possibleNames = {"libSDL2_mixer_ext.a", "SDL2_mixer_ext.a"}; // Windows
+    #else
+        possibleNames = {"libSDL2_mixer_ext.a"}; // Linux/Mac
+    #endif
+    
+    for (const auto& name : possibleNames) {
+        if (!std::ifstream(name).good()) {
+            std::cerr << "错误: 找不到 SDL2_mixer.a 文件！" << std::endl;
+            return false;
+        }
+    }
+    
+    if (!std::ifstream("mainmusic.mo3").good()) {
+        std::cerr << "错误: 找不到 mainmusic.mo3 文件！" << std::endl;
+        return false;
+    }
+    return true;
+}
 
 void SetDrumsVolume(int volume) {
     if (!music || currentIndex < 0) return;
@@ -114,6 +138,12 @@ void ToggleDrums() {
 }
 
 int main() {
+	if (!CheckFiles()) {
+        std::cout << "按回车键退出..." << std::endl;
+        std::cin.get();
+        return 1;
+    }
+	
     SDL_Init(SDL_INIT_AUDIO);
     Mix_OpenAudio(48000, AUDIO_S16SYS, 2, 2048);
     
